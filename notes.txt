@@ -1,0 +1,5 @@
+Inheritance means a class gets the properties and methods of another class.
+Encapsulation means keeping data and methods together and hiding the data.
+Polymorphism means one method name can behave in different ways.
+Machine learning means computers learn patterns from data.
+A database is an organised collection of data.
