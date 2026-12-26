@@ -1,4 +1,4 @@
 streamlit
-scikit-learn
 SpeechRecognition
 gTTS
+google-genai
