@@ -37,5 +37,5 @@ if recording:
         st.audio(speech.getvalue(), format="audio/mp3", autoplay=True)
     except sr.UnknownValueError:
         st.warning("I could not understand. Please record again.")
-    except Exception:
-        st.error("Something went wrong or the free limit is used up. Try again later.")
+       except Exception as e:
+        st.error(f"{type(e).__name__}: {str(e)[:500]}")
