@@ -3,3 +3,5 @@ Encapsulation means keeping data and methods together and hiding the data.
 Polymorphism means one method name can behave in different ways.
 Machine learning means computers learn patterns from data.
 A database is an organised collection of data.
+An array stores many values of the same type under one name.
+A constructor is a special method that runs when an object is created.
