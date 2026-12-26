@@ -2,16 +2,18 @@ import io
 import streamlit as st
 import speech_recognition as sr
 from gtts import gTTS
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+from google import genai
 
-st.title("Voice Notes Assistant")
+st.title("Multilingual Voice Assistant")
+st.caption("Answers can be wrong. Don't share private information.")
 
-with open("notes.txt") as f:
-    notes = [line.strip() for line in f if line.strip()]
-
-vectorizer = TfidfVectorizer(stop_words="english")
-note_numbers = vectorizer.fit_transform(notes)
+LANGUAGES = {
+    "English": ("en-IN", "en"),
+    "हिन्दी": ("hi-IN", "hi"),
+    "ગુજરાતી": ("gu-IN", "gu"),
+}
+choice = st.selectbox("Language", list(LANGUAGES))
+speech_code, voice_code = LANGUAGES[choice]
 
 recording = st.audio_input("Record your question")
 
@@ -20,18 +22,20 @@ if recording:
     try:
         with sr.AudioFile(recording) as source:
             audio = recognizer.record(source)
-        question = recognizer.recognize_google(audio, language="en-IN")
+        question = recognizer.recognize_google(audio, language=speech_code)
         st.write("You asked:", question)
 
-        scores = cosine_similarity(vectorizer.transform([question]), note_numbers)[0]
-        best = scores.argmax()
-        answer = notes[best] if scores[best] > 0 else "I could not find this in your notes."
-        st.success(answer)
+        client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+        reply = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            input=f"Answer in simple {choice}, in 3 short sentences, plain text only: {question}",
+        )
+        st.success(reply.output_text)
 
         speech = io.BytesIO()
-        gTTS(answer).write_to_fp(speech)
+        gTTS(reply.output_text, lang=voice_code).write_to_fp(speech)
         st.audio(speech.getvalue(), format="audio/mp3", autoplay=True)
     except sr.UnknownValueError:
         st.warning("I could not understand. Please record again.")
-    except sr.RequestError:
-        st.error("Speech service is not reachable. Try again later.")
+    except Exception:
+        st.error("Something went wrong or the free limit is used up. Try again later.")
