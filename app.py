@@ -38,7 +38,8 @@ def get_weather(city):
 
 
 st.title("Multilingual Voice Assistant")
-st.caption("Answers can be wrong. Don't share private information.")
+st.caption("Weather is live. Other answers come from an AI model and may be out of date or wrong. "
+           "Don't share private information.")
 
 LANGUAGES = {
     "English": ("en-IN", "en"),
@@ -82,9 +83,11 @@ if question:
         prompt = (
             f"Answer in simple {choice}, in 3 short sentences, plain text only.\n"
             f"{get_weather(city)}\n"
-            "Temperatures are in Celsius. Use this data only if the question needs it, "
-            "and name the place. You have no other live data, so say so if asked "
-            "for news or scores.\n"
+            "Use the weather data above only for weather questions, in Celsius, and name the place. "
+            "For all other questions, answer from your general knowledge. "
+            "If the answer can change over time, such as who holds a job or position, "
+            "still answer, and say it is as of March 2026 and may have changed. "
+            "For today's news, scores or prices, say you cannot check them live.\n"
             f"Question: {question}"
         )
         reply = client.interactions.create(model="gemini-3.5-flash-lite", input=prompt)
