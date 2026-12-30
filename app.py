@@ -28,7 +28,10 @@ def get_weather(city):
             },
             timeout=10,
         ).json()
+        zone = ZoneInfo(weather["timezone"])
+        local = datetime.now(zone).strftime("%A, %d %B %Y, %I:%M %p")
         return (f"Weather for {place['name']}, {place.get('country', '')}. "
+                f"Local time there: {local}. "
                 f"Now: {weather['current']}. Today: {weather['daily']}")
     except Exception:
         return "Live weather is not available right now."
@@ -44,7 +47,7 @@ LANGUAGES = {
 }
 choice = st.selectbox("Language", list(LANGUAGES))
 speech_code, voice_code = LANGUAGES[choice]
-city = st.text_input("City for weather (in English)", "Surat")
+default_city = st.text_input("Your city (used if you don't say one)", "Surat")
 
 recording = st.audio_input("Record your question")
 typed = st.text_input("Or type your question and press Enter")
@@ -63,19 +66,27 @@ if recording and not question:
 
 if question:
     st.write("You asked:", question)
-    now = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%A, %d %B %Y, %I:%M %p")
-    prompt = (
-        f"Answer in simple {choice}, in 3 short sentences, plain text only.\n"
-        f"Current time in India: {now}\n"
-        f"{get_weather(city)}\n"
-        "Temperatures are in Celsius. Use this data only if the question needs it. "
-        "You have no other live data, so say so if asked for news or scores.\n"
-        f"Question: {question}"
-    )
-
     answer = ""
     try:
         client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+
+        # Step 1: find which place the question is about
+        found = client.interactions.create(
+            model="gemini-3.5-flash-lite",
+            input="If this question asks about weather in a named place, reply with only "
+                  "the city name in English. Otherwise reply NONE. Question: " + question,
+        ).output_text.strip()
+        city = default_city if found.upper().startswith("NONE") else found
+
+        # Step 2: get the weather and answer
+        prompt = (
+            f"Answer in simple {choice}, in 3 short sentences, plain text only.\n"
+            f"{get_weather(city)}\n"
+            "Temperatures are in Celsius. Use this data only if the question needs it, "
+            "and name the place. You have no other live data, so say so if asked "
+            "for news or scores.\n"
+            f"Question: {question}"
+        )
         reply = client.interactions.create(model="gemini-3.5-flash-lite", input=prompt)
         answer = reply.output_text
         st.success(answer)
